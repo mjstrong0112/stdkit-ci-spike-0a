@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "tool": {
-    "minVersion": "0.1.0-rc.3"
+    "minVersion": "0.1.0-rc.4"
   },
   "pack": {
     "name": "team-standards",
-    "version": "0.1.0-rc.3",
+    "version": "0.1.0-rc.4",
     "source": "team-standards",
-    "revision": "v0.1.0-rc.3",
-    "sha256": "5d0aa833991a0bcebf8b55746cdd1471948f226cf3d23e55b0b205a9f95bd582"
+    "revision": "v0.1.0-rc.4",
+    "sha256": "bcd5d0231b0a5068eafa2b2cb598fcc1f5419ad80be025b84e3d17539069d47e"
   },
   "profiles": [
     {
@@ -54,17 +54,17 @@
     ".github/workflows/stdkit-policy.yml": {
       "template": "templates/workflows/stdkit-policy.yml",
       "hashScope": "file",
-      "sha256": "981cc0609119af8a769ec5d2b120afa658b0ad7285a02f5b58ad765f89d4db73"
+      "sha256": "b7876c44dc0706d1d9b09cb69b4cb474985d2019e932c7d799b0f4b5412f1758"
     },
     ".github/workflows/stdkit-eval.yml": {
       "template": "templates/workflows/stdkit-eval.yml",
       "hashScope": "file",
-      "sha256": "42ee9e7c17c9123676c8738b095826907fac8ac7633f22f1d131f591b1244ef4"
+      "sha256": "93745457f6c47a9843560b2a6fae2b8305d5de038f298fde0baba530f74015ec"
     },
     ".github/workflows/quality.yml": {
       "template": "templates/workflows/quality.yml",
       "hashScope": "file",
-      "sha256": "54aa23fdb8b4570aaf4fe1242711b64444dcf0093317f4d0a2ccbd5ce730e779"
+      "sha256": "24fd5f5a192d55592b21b328edf562942eacf072250ccbe506a620b44f36c244"
     },
     "scripts/agent-guard.mjs": {
       "template": "scripts/agent-guard.mjs",

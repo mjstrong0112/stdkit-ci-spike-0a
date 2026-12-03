@@ -145,6 +145,7 @@ jobs:
           HEAD_SHA: ${{ steps.target.outputs.head }}
         run: |
           args=(doctor --ci --phase evaluate --base "$BASE_SHA" --head "$HEAD_SHA" --pr "$PR_NUM" --repo "$GH_REPO" \
+            --expected-base-ref "$DEFAULT_BRANCH" \
             --publish-check --cache-dir ../cache --pack "$PACK_REF" --sha256 "$PACK_SHA256" \
             --report "$RUNNER_TEMP/stdkit-report.json" --summary "$GITHUB_STEP_SUMMARY" --json)
           if [[ "$EVENT_NAME" == "workflow_run" ]]; then

@@ -41,6 +41,7 @@ jobs:
       RUN_ATTEMPT: ${{ github.run_attempt }}
       CLI_URL: ${{ vars.STDKIT_CLI_URL }}
       CLI_SHA256: ${{ vars.STDKIT_CLI_SHA256 }}
+      IS_FORK: ${{ github.event.pull_request.head.repo.id != github.event.pull_request.base.repo.id }}
     steps:
       - name: Checkout exact PR head commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +63,10 @@ jobs:
 
       - name: Provision digest-pinned stdkit CLI
         run: |
+          if [[ "$IS_FORK" == "true" && -z "$CLI_URL" && -z "$CLI_SHA256" ]]; then
+            echo "Fork pull_request without repository CLI variables; using local Git-object R17 precheck."
+            exit 0
+          fi
           [[ "$CLI_URL" == https://* ]] || exit 1
           [[ "$CLI_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
@@ -94,14 +99,50 @@ jobs:
             exit 0
           fi
 
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid BASE_SHA." >&2; exit 7; }
+          git cat-file -e "${BASE_SHA}^{commit}" || { echo "Missing base commit $BASE_SHA in checkout." >&2; exit 7; }
+
           set +e
-          node "$RUNNER_TEMP/stdkit.mjs" check lockfile-change --base "$BASE_SHA" --source HEAD --json > /dev/null
-          r17_rc=$?
+          if [[ -f "$RUNNER_TEMP/stdkit.mjs" ]]; then
+            node "$RUNNER_TEMP/stdkit.mjs" check lockfile-change --base "$BASE_SHA" --source HEAD --json > /dev/null
+            r17_rc=$?
+          else
+            node --input-type=module - "$BASE_SHA" <<'R17EOF'
+          import { execFileSync } from 'node:child_process';
+          const base = process.argv[2] ?? '';
+          if (!/^[0-9a-f]{40}$/.test(base)) process.exit(7);
+          const names = new Set([
+            'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.pnpmfile.mjs',
+            '.pnpmfile.cjs', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock',
+            '.npmrc', '.yarnrc.yml', 'Cargo.toml', 'Cargo.lock',
+          ]);
+          const suffixes = ['.cargo/config.toml', '.cargo/config'];
+          const isManifest = (p) =>
+            names.has(p.slice(p.lastIndexOf('/') + 1)) ||
+            suffixes.some((s) => p === s || p.endsWith(`/${s}`));
+          let out = '';
+          try {
+            out = execFileSync('git', ['diff', '--name-status', '-z', '-M', base, 'HEAD'], { encoding: 'utf8' });
+          } catch (err) {
+            console.error(err instanceof Error ? err.message : String(err));
+            process.exit(7);
+          }
+          const tokens = out.split('\0').filter((t) => t.length > 0);
+          for (let i = 0; i < tokens.length; ) {
+            const st = tokens[i++] ?? '';
+            const paths = st.startsWith('R') || st.startsWith('C') ? [tokens[i++] ?? '', tokens[i++] ?? ''] : [tokens[i++] ?? ''];
+            if (paths.some((p) => p.length > 0 && isManifest(p))) process.exit(1);
+          }
+          process.exit(0);
+          R17EOF
+            r17_rc=$?
+          fi
           set -e
 
           if [[ "$r17_rc" -eq 1 ]]; then
             static_passed=$(gh api --paginate --slurp "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?check_name=stdkit-policy%20/%20static-gate&filter=latest" \
-              | jq -r --arg app "$EXPECTED_APP_ID" '[.[].check_runs[] | select(.status == "completed" and .conclusion == "success" and ($app == "" or (.app.id | tostring) == $app))] | length > 0')
+              | jq -r --arg app "$EXPECTED_APP_ID" --arg base "${BASE_SHA:0:12}" \
+                '[.[].check_runs[] | select(.status == "completed" and .conclusion == "success" and .app.slug != "github-actions" and ($app == "" or (.app.id | tostring) == $app) and ((.output.summary // "") | contains($base)))] | length > 0')
             if [[ "$static_passed" != "true" ]]; then
               echo "Dependency or lockfile change detected (R17); stopping before pnpm install. Approve static-gate and rerun Quality Candidate." >&2
               jq -n \

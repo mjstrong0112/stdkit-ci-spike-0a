@@ -123,13 +123,17 @@ jobs:
             pr_list+=("$PR_NUMBER")
           fi
 
+          encoded_branch=$(jq -rn --arg b "$DEFAULT_BRANCH" '$b | split("/") | map(@uri) | join("/")')
+          live_base=$(gh api "repos/$GH_REPO/git/ref/heads/$encoded_branch" --jq '.object.sha')
+          [[ "$live_base" =~ ^[0-9a-f]{40}$ ]] || exit 1
+
           : > "$RUNNER_TEMP/stdkit/targets.tsv"
           for pr in "${pr_list[@]}"; do
             gh api "repos/$GH_REPO/pulls/$pr" > "$RUNNER_TEMP/pr-$pr.json"
             state=$(jq -er '.state' "$RUNNER_TEMP/pr-$pr.json")
             base_ref=$(jq -er '.base.ref' "$RUNNER_TEMP/pr-$pr.json")
             [[ "$state" == "open" && "$base_ref" == "$DEFAULT_BRANCH" ]] || continue
-            base=$(jq -er '.base.sha | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/pr-$pr.json")
+            base="$live_base"
             head=$(jq -er '.head.sha | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/pr-$pr.json")
             rm -rf "$RUNNER_TEMP/stdkit/pr-$pr.git"
             git init --bare --template= "$RUNNER_TEMP/stdkit/pr-$pr.git"
@@ -156,6 +160,7 @@ jobs:
               cd "$RUNNER_TEMP/stdkit/pr-$pr.git"
               node ../stdkit.mjs doctor --ci --phase static \
                 --base "$base" --head "$head" --pr "$pr" --repo "$GH_REPO" \
+                --expected-base-ref "$DEFAULT_BRANCH" \
                 --publish-check --gitleaks --gitleaks-bin "$gitleaks_bin" \
                 --cache-dir ../cache --pack "$PACK_REF" --sha256 "$PACK_SHA256" \
                 --report "$RUNNER_TEMP/stdkit-static-report-$pr.json" \
