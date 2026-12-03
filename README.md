@@ -18,3 +18,5 @@ as gates for the unused-code and dependency-approval scenarios.
 The candidate checks use Node's syntax check, TypeScript, Node's test runner,
 and Knip. The scanner failure scenario exercises the workflow's lint-script
 fallback.
+
+<!-- fs-171 s6 trigger-a push -->
