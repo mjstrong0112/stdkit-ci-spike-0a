@@ -16,7 +16,3 @@ Precedence follows code and checks, then accepted ADRs, then this file, then pla
 - Keep secrets and personal data out of fixtures, reports, and commits.
 - Keep changes focused and update the owning documentation when behavior changes.
 <!-- stdkit:end team-guidance -->
-
-<!-- fs-171 s6c base policy advancement -->
-
-<!-- fs-171 s6c base policy advancement -->
