@@ -27,7 +27,8 @@
   "defaultPhase": "warn",
   "gates": {
     "R3": "gate",
-    "R17": "gate"
+    "R17": "gate",
+    "R9": "ratchet"
   },
   "files": {
     "AGENTS.md": {
