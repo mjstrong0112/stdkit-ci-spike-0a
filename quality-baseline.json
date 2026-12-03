@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": {
+    "tool": "0.1.0-rc.4",
+    "pack": "team-standards@v0.1.0-rc.4",
+    "commit": "b19534cc162542d2c9f8f201fbbaf121894f2d98"
+  },
+  "toolVersions": {},
+  "lint": {},
+  "fileSizeCeilings": {
+    "src/large.ts": 1505
+  }
+}
